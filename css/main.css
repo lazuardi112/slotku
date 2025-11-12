@@ -4,8 +4,10 @@ root {
 
 body{
     background-color: #000;
-    background-repeat: repeat-x;
-    background-position: top;   
+    background-image: url(../sprites/bg_game.jpg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 *, *:before, *:after {

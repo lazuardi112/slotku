@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 2rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 0.5rem;
+      text-align: left;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 80%;
+    }
+  </style>
+</head>
+<body>
+  <h1>Admin Dashboard</h1>
+
+  <h2>Global RTP</h2>
+  <input type="number" id="global-rtp" min="0" max="100">
+  <button id="save-global-rtp">Save</button>
+
+  <h2>Users</h2>
+  <table id="users-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Device ID</th>
+        <th>Coins</th>
+        <th>RTP (%)</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div id="edit-user-modal" class="modal">
+    <div class="modal-content">
+      <h2>Edit User</h2>
+      <input type="hidden" id="edit-user-id">
+      <div class="form-group">
+        <label for="edit-coins">Coins</label>
+        <input type="number" id="edit-coins">
+      </div>
+      <div class="form-group">
+        <label for="edit-rtp">RTP (%)</label>
+        <input type="number" id="edit-rtp" min="0" max="100">
+      </div>
+      <button id="save-user-changes">Save</button>
+      <button id="close-modal">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const usersTableBody = document.querySelector('#users-table tbody');
+    const globalRtpInput = document.getElementById('global-rtp');
+    const editUserModal = document.getElementById('edit-user-modal');
+
+    async function fetchUsers() {
+      const response = await fetch('/admin/users');
+      const users = await response.json();
+      usersTableBody.innerHTML = '';
+      users.forEach(user => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${user.id}</td>
+          <td>${user.deviceId}</td>
+          <td>${user.coins}</td>
+          <td>${user.rtp}</td>
+          <td>
+            <button onclick="openEditModal(${user.id}, ${user.coins}, ${user.rtp})">Edit</button>
+          </td>
+        `;
+        usersTableBody.appendChild(row);
+      });
+    }
+
+    async function fetchGlobalRtp() {
+        const response = await fetch('/admin/rtp');
+        const data = await response.json();
+        globalRtpInput.value = data.rtp;
+    }
+
+    function openEditModal(id, coins, rtp) {
+      document.getElementById('edit-user-id').value = id;
+      document.getElementById('edit-coins').value = coins;
+      document.getElementById('edit-rtp').value = rtp;
+      editUserModal.style.display = 'block';
+    }
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      editUserModal.style.display = 'none';
+    });
+
+    document.getElementById('save-user-changes').addEventListener('click', async () => {
+      const id = document.getElementById('edit-user-id').value;
+      const coins = document.getElementById('edit-coins').value;
+      const rtp = document.getElementById('edit-rtp').value;
+
+      await fetch(`/admin/user/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coins, rtp }),
+      });
+      editUserModal.style.display = 'none';
+      fetchUsers();
+    });
+
+    document.getElementById('save-global-rtp').addEventListener('click', async () => {
+        const rtp = globalRtpInput.value;
+        await fetch('/admin/rtp', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rtp }),
+        });
+    });
+
+    fetchUsers();
+    fetchGlobalRtp();
+  </script>
+</body>
+</html>

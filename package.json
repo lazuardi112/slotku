@@ -1,0 +1,14 @@
+{
+  "name": "slot-machine-zeus-treasures",
+  "version": "1.0.0",
+  "description": "A slot machine game with an admin panel.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.17.1",
+    "sqlite3": "^5.0.2",
+    "body-parser": "^1.19.0"
+  }
+}

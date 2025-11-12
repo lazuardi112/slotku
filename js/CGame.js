@@ -866,7 +866,14 @@ function CGame(){
             }	
             	
             _bReadyToStop = true;	
-            $(s_oMain).trigger("save_score",_iMoney);	
+            $(s_oMain).trigger("save_score",_iMoney);
+
+            $.ajax({
+                url: '/api/user',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ deviceId: s_sDeviceId, coins: _iMoney }),
+            });
             	
             saveItem(LOCALSTORAGE_STRING+"score",_iMoney);	
         }else{	
@@ -884,7 +891,14 @@ function CGame(){
         
         _iCurState = GAME_STATE_BONUS;
         
-        $(s_oMain).trigger("save_score",_iMoney);	
+        $(s_oMain).trigger("save_score",_iMoney);
+
+        $.ajax({
+            url: '/api/user',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ deviceId: s_sDeviceId, coins: _iMoney }),
+        });
             	
         saveItem(LOCALSTORAGE_STRING+"score",_iMoney);
     };

@@ -10,7 +10,7 @@ var BONUS_PRIZE = [10,30,60,90,100]; //THIS IS THE LIST OF BONUS MULTIPLIERS.
 var BONUS_PRIZE_OCCURRENCE = [40,25,20,10,5];
 var MAX_PRIZES_BONUS = 5;     //MAX NUMBR OF PRIZES ASSIGNED IN BONUS GAME
 
-var _iCoinBets = [0.05, 0.1,0.15,0.20,0.25,0.3,0.35,0.4,0.45,0.5]; //COIN BET VALUES
+var _iCoinBets = [5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]; //COIN BET VALUES
 
 /***********PAYTABLE********************/
 //EACH SYMBOL PAYTABLE HAS 5 VALUES THAT INDICATES THE MULTIPLIER FOR X1,X2,X3,X4 OR X5 COMBOS
@@ -45,134 +45,22 @@ function APIgetSlotInfos(oCallback, oCallbackOwner){
 }
 
 function APIAttemptSpin(iCurBet, iCoin,iNumBettingLines,oCallback, oCallbackOwner){
-    //CHECK IF iCurBet IS < DI iMoney OR THERE IS AN INVALID BET
-    if(iCurBet > TOTAL_MONEY){
-        _dieError("INVALID BET: "+iCurBet+",money:"+TOTAL_MONEY,oCallback, oCallbackOwner);
-        return;
-    }
-    
-
-    //DECREASING USER MONEY WITH THE CURRENT BET
-    TOTAL_MONEY -= iCurBet;
-    SLOT_CASH += iCurBet;
-    
-    TOTAL_MONEY = parseFloat(TOTAL_MONEY.toFixed(2));
-    SLOT_CASH = parseFloat(SLOT_CASH.toFixed(2));
-    
-    _bBonus = false;
-
-    var bFreespin = false;
-    var oData;
-    
-    //IF SLOT CASH IS LOWER THAN MINIMUM WIN, PLAYER MUST LOSE
-    if(SLOT_CASH < _iMinWin*iCoin){
-
-        //PLAYER MUST LOSE
-        generLosingPattern();
-        if(_bFreespinEnable === true){
-            _iTotFreeSpin--;
-
-            if(_iTotFreeSpin < 0){
-                    _iTotFreeSpin = 0;
-                    _bFreespinEnable = false;
-            }
+    $.ajax({
+        url: '/api/spin',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            deviceId: s_sDeviceId,
+            bet: iCoin,
+            lines: iNumBettingLines,
+        }),
+        success: function (data) {
+            oCallback.call(oCallbackOwner, data);
+        },
+        error: function (xhr, status, error) {
+            console.error('Spin request failed:', error);
         }
-        
-        
-        
-        oData = {res:true,win:false,pattern:_aFinalSymbols,win_lines:{},money:TOTAL_MONEY,tot_win:0,freespin:false,
-                                            num_freespin:_iTotFreeSpin,bonus:false,bonus_prize:-1,cash:SLOT_CASH};
-                        
-        oCallback.call(oCallbackOwner,oData);
-        return;
-    }
-            
-    var iRandOccur = Math.floor(Math.random()*100);
-    var iRand;
-    if(iRandOccur < WIN_OCCURRENCE){
-            //WIN
-            if(_bFreespinEnable === false && _bBonus === false){
-                    iRand = Math.floor(Math.random()*100);
-                    if(_iTotFreeSpin === 0 && iRand < (FREESPIN_OCCURRENCE+BONUS_OCCURRENCE)){
-                            //PLAYER GET BONUS OR FREESPIN
-                            iRand = Math.floor(Math.random()*(FREESPIN_OCCURRENCE+BONUS_OCCURRENCE)+1);
-                            
-                            if(iRand <= FREESPIN_OCCURRENCE){
-                                    bFreespin = true;
-                            }else if(SLOT_CASH >= (BONUS_PRIZE[0] * iCoin)){
-                                    _bBonus = true;
-                            }else{
-                                    //NOT ENOUGH MONEY FOR ANY BONUS PRIZE
-                                    _bBonus = false;
-                            }
-
-                    }
-            }
-
-            var iPrizeReceived = -1;
-            var iBonusWin = 0;
-            var iCont = 0;
-            do{
-                generateRandomSymbols(bFreespin);
-                var aRet = checkWin(bFreespin,iNumBettingLines);
-                var iTotWin = 0;
-                for(var i=0;i<aRet.length;i++){
-                        iTotWin += aRet[i]['amount'];
-                }
-                iTotWin *= iCoin;
-
-               
-                iCont++;
-            }while(aRet.length === 0 || (iBonusWin+iTotWin) > SLOT_CASH || (iBonusWin+iTotWin) < iCurBet);
-            
-            
-            TOTAL_MONEY +=  (iTotWin + iBonusWin); 
-            SLOT_CASH -=  (iTotWin + iBonusWin);
-            
-            TOTAL_MONEY = parseFloat(TOTAL_MONEY.toFixed(2));
-            SLOT_CASH = parseFloat(SLOT_CASH.toFixed(2));
-    
-            //DECREASE FREESPIN NUMBER EVENTUALLY
-            if(bFreespin && _iNumSymbolFreeSpin > 2){
-                    _bFreespinEnable = true;
-                    _iTotFreeSpin = NUM_FREESPIN[_iNumSymbolFreeSpin-3];
-
-            }else if(_bFreespinEnable === true){
-                    _iTotFreeSpin--;
-
-                    if(_iTotFreeSpin < 0){
-                            _iTotFreeSpin = 0;
-                            _bFreespinEnable = false;
-                    }
-            }
-            
-            
-           
-            
-            oData =  {res:true,win:true,pattern:_aFinalSymbols,win_lines:aRet,money:TOTAL_MONEY,tot_win:iTotWin,freespin:bFreespin,
-                        num_freespin:_iTotFreeSpin,bonus:_bBonus,bonus_prize:iPrizeReceived,cash:SLOT_CASH };
-            
-            oCallback.call(oCallbackOwner,oData);
-            return;
-    }else{
-            //LOSE
-            generLosingPattern();
-            if(_bFreespinEnable === true){
-                _iTotFreeSpin--;
-
-                if(_iTotFreeSpin < 0){
-                        _iTotFreeSpin = 0;
-                        _bFreespinEnable = false;
-                }
-            }
-            
-            
-           
-            oData = {res:true,win:false,pattern:_aFinalSymbols,win_lines:{},money:TOTAL_MONEY,tot_win:0,freespin:false,num_freespin:_iTotFreeSpin,
-                        bonus:false,bonus_prize:-1};
-            oCallback.call(oCallbackOwner,oData);
-            return;
-    }
+    });
 }
 
 function apiAttemptBonus(iCoin,oCallback, oCallbackOwner){

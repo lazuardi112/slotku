@@ -242,34 +242,41 @@ function CMain(oData){
     
 
     this.settingPhase = function( oInfos){
-        try{
-            saveItem(LOCALSTORAGE_STRING+"ls_available","ok");
-        }catch(evt){
-            // localStorage not defined
-            s_bStorageAvailable = false;
-        }
-        
-        s_oGameSettings = new CSlotSettings();
-        s_oMsgBox = new CMsgBox();
-        
-        _oPreloader.unload();
-        
- 
-        COIN_BET = oInfos.bets;
-        START_BET = oInfos.start_bet;
-        MIN_BET  = oInfos.bets[0];
-        MIN_REEL_LOOPS = _oData.min_reel_loop;
-        REEL_DELAY = _oData.reel_delay;
-        TIME_SHOW_WIN = _oData.time_show_win;
-        TIME_SHOW_ALL_WINS = _oData.time_show_all_wins;
-        //TOTAL_MONEY = oInfos.start_money;  
-        ENABLE_FULLSCREEN = oData.fullscreen;
-        SHOW_CREDITS = oData.show_credits;
-        ENABLE_CHECK_ORIENTATION = oData.check_orientation;
-        PAYTABLE_VALUES = oInfos.paytable;
+        $.ajax({
+            url: `/api/user/${s_sDeviceId}`,
+            type: 'GET',
+            success: function (data) {
+                TOTAL_MONEY = data.coins;
+                try{
+                    saveItem(LOCALSTORAGE_STRING+"ls_available","ok");
+                }catch(evt){
+                    // localStorage not defined
+                    s_bStorageAvailable = false;
+                }
 
-        playSound("ambience_game",1,true);
-        this.gotoMenu();
+                s_oGameSettings = new CSlotSettings();
+                s_oMsgBox = new CMsgBox();
+
+                _oPreloader.unload();
+
+
+                COIN_BET = oInfos.bets;
+                START_BET = oInfos.start_bet;
+                MIN_BET  = oInfos.bets[0];
+                MIN_REEL_LOOPS = _oData.min_reel_loop;
+                REEL_DELAY = _oData.reel_delay;
+                TIME_SHOW_WIN = _oData.time_show_win;
+                TIME_SHOW_ALL_WINS = _oData.time_show_all_wins;
+                //TOTAL_MONEY = oInfos.start_money;
+                ENABLE_FULLSCREEN = oData.fullscreen;
+                SHOW_CREDITS = oData.show_credits;
+                ENABLE_CHECK_ORIENTATION = oData.check_orientation;
+                PAYTABLE_VALUES = oInfos.paytable;
+        
+                playSound("ambience_game",1,true);
+                s_oMain.gotoMenu();
+            }
+        });
     };
     
     this.gotoMenu = function(){
@@ -350,9 +357,19 @@ function CMain(oData){
     RESTART_CREDIT = oData.restart_credit;
     s_bAudioActive = oData.audio_enable_on_startup;
     TOTAL_MONEY = START_MONEY = oData.start_credit;
+    s_sDeviceId = this.getDeviceId();
             
     this.initContainer();
 }
+
+CMain.prototype.getDeviceId = function () {
+  let deviceId = localStorage.getItem('deviceId');
+  if (!deviceId) {
+    deviceId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem('deviceId', deviceId);
+  }
+  return deviceId;
+};
 
 var s_bMobile;
 var s_bFullscreen = false;
@@ -372,3 +389,4 @@ var s_oGameSettings;
 var s_aSounds;
 var s_aSoundsInfo;
 var s_bStorageAvailable = true;
+var s_sDeviceId;
