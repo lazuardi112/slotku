@@ -383,7 +383,7 @@ function refreshCredit(iCredit,oCallback, oCallbackOwner){
 };
 
 function formatEntries(iValue){
-    return iValue.toFixed(2);
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(iValue);
 }
 
 function _dieError( szReason,oCallback, oCallbackOwner){

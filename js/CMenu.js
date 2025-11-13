@@ -6,7 +6,6 @@ function CMenu(){
     
     var _fRequestFullScreen = null;
     var _fCancelFullScreen = null;
-    var _oBg;
     var _oButPlay;
     var _oButDeleteSavings;
     var _oAudioToggle;
@@ -16,9 +15,6 @@ function CMenu(){
     var _oAreYouSurePanel;
     
     this._init = function(){
-        _oBg = createBitmap(s_oSpriteLibrary.getSprite('bg_menu'));
-        s_oAttachSection.addChild(_oBg);
-        
         var oSpriteLogo = s_oSpriteLibrary.getSprite("logo_menu");
         var oLogo = createBitmap(oSpriteLogo);
         oLogo.regX = oSpriteLogo.width/2;
@@ -115,8 +111,6 @@ function CMenu(){
         if (_fRequestFullScreen && screenfull.isEnabled){
             _oButFullscreen.unload();
         }
-        s_oAttachSection.removeChild(_oBg);
-        _oBg = null;
         
         s_oAttachSection.removeChild(_oFade);
         _oFade = null;
@@ -161,12 +155,17 @@ function CMenu(){
 
     this._onFullscreenRelease = function(){
         if(s_bFullscreen) { 
-		_fCancelFullScreen.call(window.document);
-	}else{
-		_fRequestFullScreen.call(window.document.documentElement);
-	}
-	
-	sizeHandler();
+            _fCancelFullScreen.call(window.document);
+        } else {
+            _fRequestFullScreen.call(window.document.documentElement);
+            if (s_bMobile && screen.orientation && typeof screen.orientation.lock === 'function') {
+                screen.orientation.lock('landscape').catch(function(error) {
+                    console.error('Failed to lock screen orientation:', error);
+                });
+            }
+        }
+
+        sizeHandler();
     };
     
     this._onDeleteSavings = function(){
