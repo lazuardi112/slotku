@@ -612,6 +612,11 @@ function CInterface(iCurBet,iTotBet,oContainerSlot){
 		_fCancelFullScreen.call(window.document);	
 	}else{	
 		_fRequestFullScreen.call(window.document.documentElement);	
+            if (s_bMobile && screen.orientation && typeof screen.orientation.lock === 'function') {
+                screen.orientation.lock('landscape').catch(function(error) {
+                    console.error('Failed to lock screen orientation:', error);
+                });
+            }
 	}	
 		
 	sizeHandler();	

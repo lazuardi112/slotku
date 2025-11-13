@@ -37,7 +37,6 @@ function CGame(){
     var _pStartPosLogo;
     
     var _oSuspanceReel;
-    var _oBg;
     var _oBgFreespin;
     var _oBgFreespinLightning;
     var _oLogo;
@@ -83,9 +82,6 @@ function CGame(){
         _aBonusId = [];
 
         s_oTweenController = new CTweenController();
-        
-        _oBg = createBitmap(s_oSpriteLibrary.getSprite('bg_game'));
-        s_oAttachSection.addChild(_oBg);
         
         _oBgFreespin = createBitmap(s_oSpriteLibrary.getSprite("bg_freespins_off"));
         _oBgFreespin.alpha = 0;
@@ -765,10 +761,32 @@ function CGame(){
     };
     
     this.onSpin = function(){
-        _iCurMinLoops = MIN_REEL_LOOPS;
-        _iCurNumBonusSymbolsInReels = 0;
-        _iCurNumFreespinSymbolsInReels = 0;
-        
+        const deviceId = localStorage.getItem('deviceId');
+        if (!deviceId) {
+            console.error('Device ID not found');
+            return;
+        }
+
+        $.ajax({
+            type: 'POST',
+            url: '/api/spin',
+            contentType: 'application/json',
+            data: JSON.stringify({ deviceId, bet: _iTotBet }),
+            success: (data) => {
+                _iMoney = data.credits;
+                _aFinalSymbolCombo = data.pattern;
+                _iTotWin = data.winAmount;
+                _aWinningLine = data.winningLines;
+                _bReadyToStop = true;
+                this._startSpinning();
+            },
+            error: (err) => {
+                console.error('Spin failed:', err);
+            }
+        });
+    };
+
+    this._startSpinning = function() {
         if( ( (_iTotFreeSpin > 0 && _oLogo.currentAnimation !== "freespin") || _aBonusId.indexOf(BONUS_GAME) !== -1
                                                                     || (_iTotFreeSpin === 0 && _oLogo.currentAnimation === "freespin")) 
                                                                                 && (_iCurState === GAME_STATE_SHOW_ALL_WIN  || _iCurState === GAME_STATE_SHOW_WIN) ){
@@ -795,8 +813,12 @@ function CGame(){
             var oRechargePanel = new CRechargePanel();
             return;
         }
+
+        _iCurMinLoops = MIN_REEL_LOOPS;
+        _iCurNumBonusSymbolsInReels = 0;
+        _iCurNumFreespinSymbolsInReels = 0;
         
-        _bReadyToStop = false;
+        _bReadyToStop = true; // Set to true to allow reels to stop
         playSound("spin_but",1,false);
         
         _oInterface.disableBetBut(true);
@@ -818,10 +840,7 @@ function CGame(){
         _iMoney -= _iTotBet;	
         _oInterface.refreshMoney(_iMoney);
         	
-        $(s_oMain).trigger("bet_placed",{bet:COIN_BET[_iCurCoinIndex],tot_bet:_iTotBet,payline:_iLastLineActive});
-        
         _iCurState = GAME_STATE_SPINNING;
-
     };
 
     this.onSpinReceived = function( oData){

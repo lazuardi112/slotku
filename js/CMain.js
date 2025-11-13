@@ -237,7 +237,26 @@ function CMain(oData){
     
 
     this._onRemovePreloader = function(){
-        APIgetSlotInfos(this.settingPhase,this);
+        let deviceId = localStorage.getItem('deviceId');
+        if (!deviceId) {
+            deviceId = 'device-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('deviceId', deviceId);
+        }
+
+        $.ajax({
+            type: 'POST',
+            url: '/api/user',
+            contentType: 'application/json',
+            data: JSON.stringify({ deviceId }),
+            success: (user) => {
+                TOTAL_MONEY = user.credits;
+                APIgetSlotInfos(this.settingPhase, this);
+            },
+            error: () => {
+                // Fallback to default if server fails
+                APIgetSlotInfos(this.settingPhase, this);
+            }
+        });
     };
     
 
